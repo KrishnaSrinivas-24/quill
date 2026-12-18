@@ -7,7 +7,8 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
-    "test": "jest --runInBand"
+    "test": "jest --runInBand",
+    "dev:memory": "node scripts/dev-memory.js"
   },
   "jest": {
     "testEnvironment": "node",

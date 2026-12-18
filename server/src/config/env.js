@@ -1,5 +1,5 @@
 // Central, validated configuration. Fail fast at startup instead of at first request.
-require('dotenv').config();
+require('dotenv').config({ quiet: true });
 
 const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
