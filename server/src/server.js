@@ -16,7 +16,7 @@ async function resolveMongoUri(uri) {
 async function main() {
   assertConfig();
   await connectDb(await resolveMongoUri(env.mongoUri));
-  const app = createApp({ clientUrl: env.clientUrl });
+  const app = createApp({ clientUrl: env.clientUrl, trustProxy: env.trustProxy });
   app.listen(env.port, () => console.log(`Quill API listening on http://localhost:${env.port}`));
 }
 

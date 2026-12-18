@@ -95,3 +95,16 @@ describe('unknown routes', () => {
     expect(res.body).toEqual({ error: { code: 'NOT_FOUND', message: expect.any(String) } });
   });
 });
+
+describe('proxy awareness', () => {
+  it('does not trust X-Forwarded-For by default', () => {
+    expect(createApp().get('trust proxy')).toBe(false);
+  });
+
+  it('trusts one proxy hop when configured, so rate limits key on the real client IP', async () => {
+    const proxied = createApp({ trustProxy: 1 });
+    expect(proxied.get('trust proxy')).toBe(1);
+    const res = await request(proxied).get('/api/health').set('X-Forwarded-For', '203.0.113.7');
+    expect(res.status).toBe(200);
+  });
+});

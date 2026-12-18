@@ -8,6 +8,7 @@ const env = {
   jwtSecret: process.env.JWT_SECRET,
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
   clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
+  trustProxy: Number(process.env.TRUST_PROXY) || false,
 };
 
 function assertConfig() {

@@ -6,8 +6,11 @@ const pageRoutes = require('./routes/pages');
 const { errorHandler, notFoundHandler } = require('./middleware/errorHandler');
 
 // Builds the app without listening, so tests can drive it with supertest.
-function createApp({ clientUrl = process.env.CLIENT_URL || 'http://localhost:5173' } = {}) {
+// trustProxy: number of reverse-proxy hops in front of the API (1 behind the bundled nginx). Without it,
+// every request appears to come from the proxy's IP and all users would share one rate-limit bucket.
+function createApp({ clientUrl = process.env.CLIENT_URL || 'http://localhost:5173', trustProxy = false } = {}) {
   const app = express();
+  app.set('trust proxy', trustProxy);
   app.use(helmet());
   app.use(cors({ origin: clientUrl }));
   app.use(express.json({ limit: '1mb' }));
