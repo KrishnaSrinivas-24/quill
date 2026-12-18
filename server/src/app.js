@@ -13,7 +13,8 @@ function createApp({ clientUrl = process.env.CLIENT_URL || 'http://localhost:517
   app.set('trust proxy', trustProxy);
   app.use(helmet());
   app.use(cors({ origin: clientUrl }));
-  app.use(express.json({ limit: '1mb' }));
+  // Sized for the largest valid page: 500 blocks × 5000 characters ≈ 2.5 MB of JSON.
+  app.use(express.json({ limit: '4mb' }));
 
   app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
   app.use('/api/auth', authRoutes);

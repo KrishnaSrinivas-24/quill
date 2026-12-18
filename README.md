@@ -150,7 +150,7 @@ environment for anything beyond a local demo.
 ## Tests
 
 ```bash
-cd server && npm test        # 46 API and unit tests, no database needed
+cd server && npm test        # 47 API and unit tests, no database needed
 ```
 
 The browser smoke test (25 checks over the real UI) and the bugs found while testing are described in

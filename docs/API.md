@@ -22,7 +22,7 @@ Every error, from validation to a crash, has the same shape:
 | 409 | `INVALID_MOVE` | Moving a page inside itself or one of its sub-pages |
 | 409 | `NOT_IN_TRASH` | Restoring or permanently deleting a page that is not trashed |
 | 409 | `NOT_A_TRASH_ENTRY` | Restoring or deleting a page that was trashed along with its parent |
-| 413 | `PAYLOAD_TOO_LARGE` | Body over 1 MB |
+| 413 | `PAYLOAD_TOO_LARGE` | Body over 4 MB |
 | 422 | `VALIDATION_ERROR` | Body or query failed validation; `details` lists each field |
 | 429 | `RATE_LIMITED` | More than 20 auth attempts in 15 minutes from one IP |
 | 500 | `INTERNAL_ERROR` | Unexpected failure (details are logged, never returned) |

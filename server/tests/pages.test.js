@@ -124,6 +124,14 @@ describe('editing content', () => {
     expect(res.status).toBe(422);
   });
 
+  it('accepts the largest page the limits allow (500 blocks of 5000 characters)', async () => {
+    const page = await createPage(alice);
+    const blocks = Array.from({ length: 500 }, () => ({ type: 'paragraph', text: 'x'.repeat(5000) }));
+    const res = await alice.patch(`/api/pages/${page.id}`, { blocks });
+    expect(res.status).toBe(200);
+    expect(res.body.page.blocks).toHaveLength(500);
+  });
+
   it('ignores fields the client must not set, such as owner', async () => {
     const bob = as(await signUp('bob@example.com'));
     const page = await createPage(alice);

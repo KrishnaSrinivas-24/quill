@@ -29,6 +29,7 @@ pages.test.js
   ✓ editing content › saves title, icon and blocks
   ✓ editing content › rejects an unknown block type with 422
   ✓ editing content › rejects more than 500 blocks with 422
+  ✓ editing content › accepts the largest page the limits allow (500 blocks of 5000 characters)
   ✓ editing content › ignores fields the client must not set, such as owner
   ✓ moving pages › refuses to move a page under its own descendant with 409 INVALID_MOVE
   ✓ moving pages › moves a page to the top level
@@ -71,7 +72,7 @@ pageTree.test.js
   ✓ wouldCreateCycle › is false when moving a page under an unrelated root
   ✓ wouldCreateCycle › is false when moving a page under the top level (null)
 
-Tests: 46 passed, 46 total
+Tests: 47 passed, 47 total
 ```
 
 ## Browser smoke test
@@ -100,4 +101,5 @@ the not-found state, a pending edit being saved when you switch pages mid-typing
 | Browser smoke test | "Restore brings the sub-page back" failed | The test clicked the parent's expand arrow, but the parent was already expanded (expand state is remembered), so the click collapsed it | Test bug: it now reads `aria-expanded` first. App behaviour was correct. |
 | `npm audit` | High-severity advisory in `react-router` 6 | Outdated major version | Upgraded to `react-router-dom` 7 (same APIs used) |
 | Docker Compose run | API logged `ERR_ERL_UNEXPECTED_X_FORWARDED_FOR` behind nginx | Express did not trust the proxy, so every request looked like it came from nginx and all users shared one login rate-limit bucket | New `TRUST_PROXY` setting (1 in docker-compose); test `trusts one proxy hop when configured` |
+| Self-review | Saving a maximum-size page (500 blocks × 5000 characters) failed with 413 | The 1 MB JSON body limit was smaller than the largest page validation allows (~2.5 MB) | Limit raised to 4 MB in Express and nginx; test `accepts the largest page the limits allow` |
 | Code review during build | Autosave was scheduled inside a React state updater | Updaters must be pure; Strict Mode runs them twice in development | Edits now build the next state from a ref and schedule the save outside the updater |
