@@ -14,7 +14,7 @@ export default function PageView() {
   return <PageEditor key={pageId} pageId={pageId} />;
 }
 
-const SAVE_LABEL = { idle: '', pending: 'Editing…', saving: 'Saving…', saved: 'Saved', error: 'Not saved, will retry on next edit' };
+const SAVE_LABEL = { idle: '', pending: 'Editing…', saving: 'Saving…', saved: 'Saved', error: 'Not saved, retrying…' };
 
 function PageEditor({ pageId }) {
   const { tree, refreshTree } = useOutletContext();

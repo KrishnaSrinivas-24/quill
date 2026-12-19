@@ -1,59 +1,39 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createAutosaver } from '../lib/autosaver';
 
 /**
- * Debounced autosave.
- * - schedule(value): remember the latest value and save it `delay` ms after the last change.
- * - Saves run one at a time (a promise chain), so an older PATCH can never land after a newer one.
- * - Any pending value is flushed on unmount, so switching pages mid-typing does not lose text.
- * status: 'idle' | 'pending' | 'saving' | 'saved' | 'error'
+ * React wrapper around createAutosaver (see lib/autosaver.js for the queue rules and its tests).
+ * Adds: the latest `save` callback without re-creating the queue, a status for the UI,
+ * a flush when the component unmounts (switching pages mid-typing), and a warning before closing
+ * the tab with unsaved edits.
+ *
+ * The queue is created inside the effect, so React Strict Mode's mount → unmount → mount in
+ * development gets a fresh queue instead of one that was already disposed.
  */
 export function useDebouncedSave(save, delay = 600) {
   const [status, setStatus] = useState('idle');
   const saveRef = useRef(save);
-  const pending = useRef(null);
-  const timer = useRef(null);
-  const chain = useRef(Promise.resolve());
+  const saverRef = useRef(null);
 
   useEffect(() => {
     saveRef.current = save;
   }, [save]);
 
-  const flush = useCallback(() => {
-    clearTimeout(timer.current);
-    if (pending.current === null) return chain.current;
-    const value = pending.current;
-    pending.current = null;
-    setStatus('saving');
-    chain.current = chain.current
-      .then(() => saveRef.current(value))
-      .then(
-        () => setStatus(pending.current === null ? 'saved' : 'pending'),
-        () => setStatus('error'),
-      );
-    return chain.current;
-  }, []);
-
-  const schedule = useCallback(
-    (value) => {
-      pending.current = value;
-      setStatus('pending');
-      clearTimeout(timer.current);
-      timer.current = setTimeout(flush, delay);
-    },
-    [flush, delay],
-  );
-
   useEffect(() => {
-    // Warn before closing the tab with unsaved edits.
+    const saver = createAutosaver({ save: (v) => saveRef.current(v), onStatus: setStatus, delay });
+    saverRef.current = saver;
     const beforeUnload = (e) => {
-      if (pending.current !== null) e.preventDefault();
+      if (saver.hasPending()) e.preventDefault();
     };
     window.addEventListener('beforeunload', beforeUnload);
     return () => {
       window.removeEventListener('beforeunload', beforeUnload);
-      flush();
+      saver.flush(); // send the last edit for this page before it goes away
+      saver.dispose(); // but never retry after unmount
     };
-  }, [flush]);
+  }, [delay]);
 
+  const schedule = useCallback((value) => saverRef.current?.schedule(value), []);
+  const flush = useCallback(() => saverRef.current?.flush(), []);
   return { status, schedule, flush };
 }
