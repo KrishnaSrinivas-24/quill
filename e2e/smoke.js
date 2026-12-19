@@ -110,6 +110,26 @@ const check = (name, ok, extra = '') => {
     await page.locator('.editor textarea').last().click();
     await page.keyboard.press('End');
 
+    // 4c. A save that fails (network down) is retried automatically, without another keystroke.
+    let blocked = 0;
+    await page.route('**/api/pages/*', (route) => {
+      if (route.request().method() === 'PATCH' && blocked === 0) {
+        blocked += 1;
+        return route.abort('internetdisconnected');
+      }
+      return route.continue();
+    });
+    await page.keyboard.type(' Retry me.');
+    await page.waitForSelector('.save-state.error', { timeout: 5000 });
+    await page.waitForSelector('.save-state.saved', { timeout: 8000 });
+    await page.unroute('**/api/pages/*');
+    await page.reload();
+    await page.waitForSelector('.editor textarea');
+    const afterRetry = await page.$$eval('.editor textarea', (els) => els.map((e) => e.value).join(' '));
+    check('a failed save is retried automatically and persists', afterRetry.includes('Retry me.'), afterRetry);
+    await page.locator('.editor textarea').last().click();
+    await page.keyboard.press('End');
+
     // 5. Slash menu screenshot on a fresh line
     await page.keyboard.press('Enter');
     await page.keyboard.type('/');
@@ -174,7 +194,7 @@ const check = (name, ok, extra = '') => {
     await shot('zz-failure.png').catch(() => {});
   }
 
-  const unexpected = consoleErrors.filter((e) => !/status of (422|404)/.test(e)); // 422 and 404 are triggered on purpose above
+  const unexpected = consoleErrors.filter((e) => !/status of (422|404)|ERR_INTERNET_DISCONNECTED/.test(e)); // 422, 404 and the offline save are triggered on purpose above
   check('no unexpected console errors', unexpected.length === 0, unexpected.slice(0, 3).join(' | '));
   console.log(results.join('\n'));
   await browser.close();
