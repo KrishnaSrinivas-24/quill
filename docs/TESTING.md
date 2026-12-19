@@ -75,6 +75,17 @@ pageTree.test.js
 Tests: 47 passed, 47 total
 ```
 
+## Client unit tests
+
+```bash
+cd client
+npm test
+```
+
+`src/lib/autosaver.test.js` tests the autosave queue on its own (Node's built-in test runner): debouncing,
+one save at a time in order, a failed save being kept and retried, a newer edit winning over a failed one,
+immediate flush, and no retries after unmount. 6 of 6 pass.
+
 ## Browser smoke test
 
 `e2e/smoke.js` drives the real UI in Chrome (Playwright) and prints one line per check. It also regenerates
@@ -92,7 +103,7 @@ Checks: login redirect, server validation shown on the form, register, slash men
 autosave reaching "Saved", content and checkbox state surviving a reload, Backspace merging blocks and Enter
 splitting them again, sub-page creation with breadcrumb and nesting, search over block text, the move menu
 hiding the page and its sub-pages, trashing the open page, trash listing, restore bringing sub-pages back,
-the not-found state, a pending edit being saved when you switch pages mid-typing, mobile layout, sign out, and no unexpected console errors. All 25 pass on the final commit, against both the dev servers and the Docker Compose stack (`BASE_URL=http://localhost:8080`).
+the not-found state, a pending edit being saved when you switch pages mid-typing, a save that fails while offline being retried automatically and persisting, mobile layout, sign out, and no unexpected console errors. All 26 pass on the final commit. The first 25 were also run against the Docker Compose stack (`BASE_URL=http://localhost:8080`).
 
 ## Bugs found while testing
 
@@ -101,5 +112,6 @@ the not-found state, a pending edit being saved when you switch pages mid-typing
 | Browser smoke test | "Restore brings the sub-page back" failed | The test clicked the parent's expand arrow, but the parent was already expanded (expand state is remembered), so the click collapsed it | Test bug: it now reads `aria-expanded` first. App behaviour was correct. |
 | `npm audit` | High-severity advisory in `react-router` 6 | Outdated major version | Upgraded to `react-router-dom` 7 (same APIs used) |
 | Docker Compose run | API logged `ERR_ERL_UNEXPECTED_X_FORWARDED_FOR` behind nginx | Express did not trust the proxy, so every request looked like it came from nginx and all users shared one login rate-limit bucket | New `TRUST_PROXY` setting (1 in docker-compose); test `trusts one proxy hop when configured` |
+| Code0 review | A save that failed was dropped from the queue: no retry until the next keystroke, and leaving the page lost the edit | The autosave cleared the pending value before sending it and never put it back on failure | Queue moved to `src/lib/autosaver.js` with unit tests; failed values are re-queued and retried with back-off. The browser check "a failed save is retried automatically" fails on the old code and passes on the new |
 | Self-review | Saving a maximum-size page (500 blocks × 5000 characters) failed with 413 | The 1 MB JSON body limit was smaller than the largest page validation allows (~2.5 MB) | Limit raised to 4 MB in Express and nginx; test `accepts the largest page the limits allow` |
 | Code review during build | Autosave was scheduled inside a React state updater | Updaters must be pure; Strict Mode runs them twice in development | Edits now build the next state from a ref and schedule the save outside the updater |

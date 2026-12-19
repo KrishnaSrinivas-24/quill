@@ -22,7 +22,7 @@ each user.
 | Accounts | Register and sign in (JWT). Each user sees only their own workspace. |
 | Page tree | Create pages and sub-pages to any depth, expand and collapse them in the sidebar (remembered between visits), follow breadcrumbs, move a page anywhere with **Move to…** |
 | Block editor | Type `/` for the block menu (text, heading 1/2, to-do, bulleted list, divider). Enter splits a block at the caret; Enter on an empty list item leaves the list; Backspace at the start of a block turns it back into text, then merges it into the block above. Arrow keys move between blocks. |
-| Autosave | Changes save 600 ms after you stop typing, one request at a time, with a visible *Editing… / Saving… / Saved* state. A pending edit is saved even if you switch pages straight away. |
+| Autosave | Changes save 600 ms after you stop typing, one request at a time, with a visible *Editing… / Saving… / Saved* state. A pending edit is saved even if you switch pages straight away, and a save that fails (for example, the network drops) is kept and retried automatically with back-off. |
 | Trash | Deleting a page also hides its sub-pages. Restore brings back exactly what that delete removed; if the old parent is gone, the page comes back at the top level. Permanent delete removes the whole sub-tree. |
 | Search | Search titles and block text; results show the matching line. |
 | Page details | Pick an emoji icon for each page; the title and icon update the sidebar. |
@@ -103,7 +103,7 @@ quill/
 
 ## Setup and installation
 
-Requirements: **Node.js 20+** and npm. MongoDB is optional (see option A).
+Requirements: **Node.js 20 or newer** (developed and tested on Node 24; the Docker images use Node 22) and npm. MongoDB is optional (see option A).
 
 ```bash
 git clone <this repository>
@@ -151,9 +151,10 @@ environment for anything beyond a local demo.
 
 ```bash
 cd server && npm test        # 47 API and unit tests, no database needed
+cd client && npm test        # 6 unit tests for the autosave queue (node --test, no extra dependencies)
 ```
 
-The browser smoke test (25 checks over the real UI) and the bugs found while testing are described in
+The browser smoke test (26 checks over the real UI) and the bugs found while testing are described in
 [docs/TESTING.md](docs/TESTING.md). The full endpoint list and error codes are in [docs/API.md](docs/API.md).
 
 ## Screenshots
@@ -172,6 +173,8 @@ The browser smoke test (25 checks over the real UI) and the bugs found while tes
 
 - **Single user per workspace.** No sharing or real-time collaboration; two tabs editing the same page will
   overwrite each other (last save wins).
+- **Restoring a sub-page on its own detaches it.** If a page is restored while its parent is still in the trash,
+  it comes back at the top level and stays there when the parent is restored later; move it back with *Move to…*.
 - **Whole-page saves.** Each autosave sends the full block list. Fine for pages of up to 500 blocks; a large
   multi-user editor would send per-block operations instead.
 - **Plain text blocks.** No bold, links or inline formatting; no images or file uploads.
