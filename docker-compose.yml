@@ -1,0 +1,32 @@
+# One command to run Quill: docker compose up --build  →  http://localhost:8080
+services:
+  mongo:
+    image: mongo:7
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      retries: 10
+
+  server:
+    build: ./server
+    environment:
+      MONGO_URI: mongodb://mongo:27017/quill
+      # Override for anything beyond a local demo: JWT_SECRET=... docker compose up
+      JWT_SECRET: ${JWT_SECRET:-local-demo-secret-change-me}
+      CLIENT_URL: http://localhost:8080
+      TRUST_PROXY: 1   # nginx sits in front of the API
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  client:
+    build: ./client
+    ports:
+      - "8080:80"
+    depends_on:
+      - server
+
+volumes:
+  mongo-data:
