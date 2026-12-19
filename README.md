@@ -168,28 +168,39 @@ The browser smoke test (26 checks over the real UI) and the bugs found while tes
 ## AI development experience (Code0)
 
 I used Code0 (`frigga.code0`) as an independent reviewer once Quill worked end to end. The full record is in
-[`CODE0_LOG.md`](CODE0_LOG.md). It lists every claim Code0 made, how I checked it, and the verdict.
+[`CODE0_LOG.md`](CODE0_LOG.md). It lists every claim Code0 made, how I checked it, and the verdict. The three
+tasks below all came from one session, started with "Understand the quill project", with no folder open and
+nothing indexed.
 
-**What it found.** I asked it to "understand the quill project" with no folder open and nothing indexed. In about
-47 seconds it read the README and five core files. Its briefing of the architecture, request flow, data model and
-trash design was correct. It also flagged a real bug that my 47 API tests and 25 browser checks had missed:
-`useDebouncedSave` cleared the pending edit before sending it and never restored it, so a save that failed (for
-example, offline) was never retried and the edit was lost on navigation.
+**1. Understanding the codebase.** In about 47 seconds Code0 found the project on disk and read the README and five
+core files. It returned a briefing on features, request flow, data model, trash design and autosave.
+*Verified:* I checked every architectural claim against the code, and all of them were correct.
+*Outcome:* a second opinion that the structure hangs together the way the design doc intends.
 
-**What I changed because of it.**
-- Moved the save queue into `client/src/lib/autosaver.js` and added 6 unit tests. A failed save is now retried with
-  back-off (2 s doubling to 30 s), and a newer edit always replaces a failed older one.
-- Added a browser check that blocks one save and confirms it is retried and survives a reload. The check **fails on
-  the old code and passes on the new**. The fix commit is marked "(found with Code0)".
-- Fixed two documentation gaps it pointed out: the Node version and a sub-page restore limitation.
+**2. Debugging: an autosave bug my tests had missed.** Code0 flagged that `useDebouncedSave` cleared the pending
+edit before sending it and never restored it if the save failed.
+*Verified:* I blocked one save in a browser test. No retry ever followed, and leaving the page lost the edit, so
+the bug was real. Code0 was partly right: the text stays on screen, so it isn't lost straight away. My 47 API
+tests and 25 browser checks had all passed with this bug present.
+*Outcome:* the save queue moved into `client/src/lib/autosaver.js`, with 6 unit tests. A failed save is now retried
+with back-off (2 s doubling to 30 s), and a newer edit always replaces a failed older one. A new browser check
+blocks a save and confirms it is retried and survives a reload. It **fails on the old code and passes on the
+new**. The commit is marked "(found with Code0)".
 
-**Where it fell short.** It reached outside the project to search my home directory without asking, and its first
-message failed on model credits. It also wrote what it had checked in code and what it had taken on trust (the test
-count) in the same confident voice, so I had to verify every claim myself. I describe these in more detail, with
-proposed fixes, in my separate Code0 product assessment.
+**3. Checking the docs against the code.** Code0 pointed out three gaps:
+- the Node version in the README didn't match the spec;
+- a sub-page restored while its parent is still in the trash stays at the top level, and this was only partly
+  documented;
+- the README's Code0 section was still a TODO.
 
-**How I used it.** I used Code0 to review and question the code, and wrote and checked every change myself. I can
-explain every file in this repository.
+*Verified:* I checked each one against `package.json`, the Dockerfiles and `pageService.restorePage`. All three
+were correct.
+*Outcome:* the Node requirement is now clear, and the restore behaviour is listed under *Known limitations*.
+
+**Where it fell short.** With no folder open, it searched my home directory and offered to read unrelated
+private projects without asking. Its first message failed on model credits. It also wrote what it had checked
+in code and what it had taken on trust (the test count) in the same confident voice, so I had to verify every
+claim myself. I cover these, with proposed fixes, in my separate Code0 product assessment.
 
 ## Known limitations
 
