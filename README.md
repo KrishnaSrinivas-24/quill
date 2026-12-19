@@ -167,7 +167,29 @@ The browser smoke test (26 checks over the real UI) and the bugs found while tes
 
 ## AI development experience (Code0)
 
-> **TODO before submission:** fill from `CODE0_LOG.md` with the real Code0 sessions. Do not submit with this note.
+I used Code0 (`frigga.code0`) as an independent reviewer once Quill worked end to end. The full record is in
+[`CODE0_LOG.md`](CODE0_LOG.md). It lists every claim Code0 made, how I checked it, and the verdict.
+
+**What it found.** I asked it to "understand the quill project" with no folder open and nothing indexed. In about
+47 seconds it read the README and five core files. Its briefing of the architecture, request flow, data model and
+trash design was correct. It also flagged a real bug that my 47 API tests and 25 browser checks had missed:
+`useDebouncedSave` cleared the pending edit before sending it and never restored it, so a save that failed (for
+example, offline) was never retried and the edit was lost on navigation.
+
+**What I changed because of it.**
+- Moved the save queue into `client/src/lib/autosaver.js` and added 6 unit tests. A failed save is now retried with
+  back-off (2 s doubling to 30 s), and a newer edit always replaces a failed older one.
+- Added a browser check that blocks one save and confirms it is retried and survives a reload. The check **fails on
+  the old code and passes on the new**. The fix commit is marked "(found with Code0)".
+- Fixed two documentation gaps it pointed out: the Node version and a sub-page restore limitation.
+
+**Where it fell short.** It reached outside the project to search my home directory without asking, and its first
+message failed on model credits. It also wrote what it had checked in code and what it had taken on trust (the test
+count) in the same confident voice, so I had to verify every claim myself. I describe these in more detail, with
+proposed fixes, in my separate Code0 product assessment.
+
+**How I used it.** I used Code0 to review and question the code, and wrote and checked every change myself. I can
+explain every file in this repository.
 
 ## Known limitations
 
